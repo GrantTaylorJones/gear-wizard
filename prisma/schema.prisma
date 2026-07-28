@@ -1,0 +1,46 @@
+// Gear Wizard data model
+// Each user has a fully private catalogue: every Gear and Activity row is
+// scoped by `userId` (the identity provided by App Service Easy Auth).
+// Gear <-> Activity is a many-to-many: one item can belong to many activities
+// and one activity groups many items.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Gear {
+  id        Int        @id @default(autoincrement())
+  userId    String
+  name      String
+  brand     String?
+  weightG   Int? // weight in grams (nullable; not everything gets weighed)
+  quantity  Int        @default(1)
+  notes     String?
+  retiredAt DateTime? // soft-retire worn-out gear instead of deleting history
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  activities Activity[] @relation("GearActivities")
+
+  // The common query is "all my gear" and "my gear for these activities",
+  // both of which filter on userId first.
+  @@index([userId])
+}
+
+model Activity {
+  id     Int    @id @default(autoincrement())
+  userId String
+  name   String
+
+  gear Gear[] @relation("GearActivities")
+
+  // A user can't have two activities with the same name, but two different
+  // users can each have a "Hiking" activity.
+  @@unique([userId, name])
+  @@index([userId])
+}
