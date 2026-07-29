@@ -1,23 +1,25 @@
 // GET  /api/gear                          → list all gear for the current user
 // GET  /api/gear?activities=1,2,3          → gear that belongs to ANY of those activities
-//                                            (the "packing list" query)
-// POST /api/gear                           → create a new gear item
-//     body: { name, brand?, weightG?, quantity?, notes?, activityIds?: number[] }
-//
-// Every read/write filters on userId first — the security boundary.
+// POST /api/gear                           → create ({ name, brand?, weightG?, quantity?, notes?, activityIds? })
 import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { getUserId, UnauthorizedError } from "@/lib/auth";
+import { withUser, HttpError } from "@/lib/http";
 
-export async function GET(request: Request) {
-  try {
-    const userId = await getUserId();
+const gearSelect = {
+  id: true,
+  name: true,
+  brand: true,
+  weightG: true,
+  quantity: true,
+  notes: true,
+  activities: { select: { id: true, name: true } },
+} as const;
+
+export function GET(request: Request) {
+  return withUser(async (userId) => {
     const url = new URL(request.url);
     const activitiesParam = url.searchParams.get("activities");
-
-    // Parse "1,2,3" → [1, 2, 3]. Silently drop anything non-numeric so a
-    // stray comma doesn't 500 the whole list.
     const activityIds = activitiesParam
       ? activitiesParam
           .split(",")
@@ -27,7 +29,7 @@ export async function GET(request: Request) {
 
     const where: Prisma.GearWhereInput = {
       userId,
-      retiredAt: null, // hide retired gear from list views by default
+      retiredAt: null,
       ...(activityIds.length > 0
         ? { activities: { some: { id: { in: activityIds } } } }
         : {}),
@@ -36,20 +38,10 @@ export async function GET(request: Request) {
     const gear = await prisma.gear.findMany({
       where,
       orderBy: { name: "asc" },
-      select: {
-        id: true,
-        name: true,
-        brand: true,
-        weightG: true,
-        quantity: true,
-        notes: true,
-        activities: { select: { id: true, name: true } },
-      },
+      select: gearSelect,
     });
     return NextResponse.json(gear);
-  } catch (err) {
-    return errorResponse(err);
-  }
+  });
 }
 
 type CreateBody = {
@@ -61,13 +53,11 @@ type CreateBody = {
   activityIds?: unknown;
 };
 
-export async function POST(request: Request) {
-  try {
-    const userId = await getUserId();
+export function POST(request: Request) {
+  return withUser(async (userId) => {
     const body = (await request.json()) as CreateBody;
-
     if (typeof body.name !== "string" || body.name.trim().length === 0) {
-      return NextResponse.json({ error: "name is required" }, { status: 400 });
+      throw new HttpError(400, "name is required");
     }
     const activityIds = Array.isArray(body.activityIds)
       ? body.activityIds.filter((v): v is number => typeof v === "number")
@@ -85,26 +75,8 @@ export async function POST(request: Request) {
           ? { connect: activityIds.map((id) => ({ id })) }
           : undefined,
       },
-      select: {
-        id: true,
-        name: true,
-        brand: true,
-        weightG: true,
-        quantity: true,
-        notes: true,
-        activities: { select: { id: true, name: true } },
-      },
+      select: gearSelect,
     });
     return NextResponse.json(gear, { status: 201 });
-  } catch (err) {
-    return errorResponse(err);
-  }
-}
-
-function errorResponse(err: unknown) {
-  if (err instanceof UnauthorizedError) {
-    return NextResponse.json({ error: err.message }, { status: 401 });
-  }
-  console.error(err);
-  return NextResponse.json({ error: "internal error" }, { status: 500 });
+  });
 }

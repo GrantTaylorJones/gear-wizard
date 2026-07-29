@@ -1,22 +1,32 @@
-import type { Metadata, Viewport } from "next";
-import type { ReactNode } from "react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { NavLink } from "./_components/NavLink";
+import "./globals.css";
 
-// Root layout wraps every route. In the App Router, this file is required
-// and must render <html> and <body> itself.
 export const metadata: Metadata = {
   title: "Gear Wizard",
-  description: "Catalogue your gear, tag it by activity, and generate packing lists.",
+  description: "Catalogue your gear and generate packing lists by activity.",
 };
 
-export const viewport: Viewport = {
-  width: "device-width",
-  initialScale: 1,
-};
-
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <nav className="nav">
+          <div className="nav-inner">
+            <Link href="/" className="nav-brand">
+              Gear Wizard
+            </Link>
+            <NavLink href="/activities">Activities</NavLink>
+            <NavLink href="/inventory">Inventory</NavLink>
+          </div>
+        </nav>
+        <main className="container">{children}</main>
+      </body>
     </html>
   );
 }
