@@ -26,10 +26,13 @@ export type GearFormInitial = {
 export function GearForm({
   initial,
   allActivities,
+  defaultActivityIds,
   onDone,
 }: {
   initial?: GearFormInitial;
   allActivities: readonly ActivityOption[];
+  /** Pre-selected activities when adding a new item (ignored in edit mode). */
+  defaultActivityIds?: readonly number[];
   /** Called after a successful save (parent typically toggles back to view). */
   onDone?: () => void;
 }) {
@@ -44,7 +47,7 @@ export function GearForm({
   );
   const [notes, setNotes] = useState(initial?.notes ?? "");
   const [activityIds, setActivityIds] = useState<number[]>(
-    initial?.activityIds ?? [],
+    initial?.activityIds ?? [...(defaultActivityIds ?? [])],
   );
   // Locally-augmented activity list — the picker can add to it before the
   // server round-trip completes.

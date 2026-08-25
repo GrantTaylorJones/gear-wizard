@@ -8,8 +8,14 @@ import type { ActivityOption } from "./ActivityMultiSelect";
 
 export function AddGearForm({
   allActivities,
+  defaultActivityIds,
+  buttonLabel = "+ Add gear",
 }: {
   allActivities: readonly ActivityOption[];
+  /** Pre-tag the new item with these activities (e.g. when adding from an
+   * activity detail page). */
+  defaultActivityIds?: readonly number[];
+  buttonLabel?: string;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -20,7 +26,7 @@ export function AddGearForm({
         className="btn btn-primary"
         onClick={() => setOpen(true)}
       >
-        + Add gear
+        {buttonLabel}
       </button>
     );
   }
@@ -28,6 +34,7 @@ export function AddGearForm({
     <div className="card">
       <GearForm
         allActivities={allActivities}
+        defaultActivityIds={defaultActivityIds}
         onDone={() => setOpen(false)}
       />
     </div>

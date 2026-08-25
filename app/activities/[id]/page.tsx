@@ -1,5 +1,9 @@
-// /activities/[id] — activity name (renamable) + delete + list of gear tagged
-// with this activity. This is the "packing list for a single activity" view.
+// /activities/[id] — activity name (renamable) + delete + gear list.
+//
+// Two ways to add gear to this activity:
+//   1. Primary: pick from your existing inventory (AddExistingGearToActivity).
+//   2. Secondary "+ new" link in the header for the rare case where the item
+//      isn't in your catalogue yet.
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
@@ -7,6 +11,8 @@ import { getUserId } from "@/lib/auth";
 import { GearCard } from "@/app/_components/GearCard";
 import { RenameActivity } from "@/app/_components/RenameActivity";
 import { ConfirmDeleteButton } from "@/app/_components/ConfirmDeleteButton";
+import { AddGearForm } from "@/app/_components/AddGearForm";
+import { AddExistingGearToActivity } from "@/app/_components/AddExistingGearToActivity";
 import { totalWeight } from "@/lib/format";
 
 export default async function ActivityDetailPage({
@@ -19,26 +25,50 @@ export default async function ActivityDetailPage({
   if (!Number.isFinite(id)) notFound();
 
   const userId = await getUserId();
-  const activity = await prisma.activity.findFirst({
-    where: { id, userId },
-    select: {
-      id: true,
-      name: true,
-      gear: {
-        where: { retiredAt: null },
-        orderBy: { name: "asc" },
-        select: {
-          id: true,
-          name: true,
-          brand: true,
-          weightG: true,
-          quantity: true,
-          notes: true,
-          activities: { select: { id: true, name: true } },
+  const [activity, allActivities, untaggedGear] = await Promise.all([
+    prisma.activity.findFirst({
+      where: { id, userId },
+      select: {
+        id: true,
+        name: true,
+        gear: {
+          where: { retiredAt: null },
+          orderBy: { name: "asc" },
+          select: {
+            id: true,
+            name: true,
+            brand: true,
+            weightG: true,
+            quantity: true,
+            notes: true,
+            activities: { select: { id: true, name: true } },
+          },
         },
       },
-    },
-  });
+    }),
+    prisma.activity.findMany({
+      where: { userId },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true },
+    }),
+    // "Untagged for THIS activity" — everything the user owns that isn't
+    // already in this activity's list. `none` is Prisma's way of saying
+    // "the relation contains no rows matching this filter".
+    prisma.gear.findMany({
+      where: {
+        userId,
+        retiredAt: null,
+        activities: { none: { id } },
+      },
+      orderBy: { name: "asc" },
+      select: {
+        id: true,
+        name: true,
+        brand: true,
+        weightG: true,
+      },
+    }),
+  ]);
   if (!activity) notFound();
 
   return (
@@ -67,10 +97,31 @@ export default async function ActivityDetailPage({
         {totalWeight(activity.gear)}
       </p>
 
+      <AddExistingGearToActivity
+        activityId={activity.id}
+        activityName={activity.name}
+        availableGear={untaggedGear}
+      />
+
+      <details>
+        <summary
+          className="text-sm muted"
+          style={{ cursor: "pointer", userSelect: "none" }}
+        >
+          …or add a brand new piece of gear
+        </summary>
+        <div style={{ marginTop: "var(--space-3)" }}>
+          <AddGearForm
+            allActivities={allActivities}
+            defaultActivityIds={[activity.id]}
+            buttonLabel="+ New gear"
+          />
+        </div>
+      </details>
+
       {activity.gear.length === 0 ? (
         <p className="muted">
-          No gear tagged with this activity yet. Add or edit items on the{" "}
-          <Link href="/inventory">Inventory</Link> page.
+          No gear tagged with this activity yet. Add one above.
         </p>
       ) : (
         <div className="stack">

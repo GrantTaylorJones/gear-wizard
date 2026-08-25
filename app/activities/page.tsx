@@ -26,12 +26,8 @@ export default async function ActivitiesPage() {
         </span>
       </header>
 
-      <AddActivityForm />
-
       {activities.length === 0 ? (
-        <p className="muted">
-          No activities yet. Add one above to get started.
-        </p>
+        <p className="muted">No activities yet — add your first one below.</p>
       ) : (
         <div className="stack">
           {activities.map((a) => (
@@ -50,6 +46,8 @@ export default async function ActivitiesPage() {
           ))}
         </div>
       )}
+
+      <AddActivityForm />
     </div>
   );
 }
