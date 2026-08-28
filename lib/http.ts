@@ -44,6 +44,41 @@ export function parseId(raw: string): number {
   return n;
 }
 
+/**
+ * Normalize a user-supplied array of variant names. Guarantees:
+ *   - every entry is a trimmed, non-empty string ≤ MAX_VARIANT_LENGTH chars
+ *   - case-insensitive dedup, preserving the first occurrence's casing
+ *   - non-array input (including undefined) → returns `undefined` so callers
+ *     can distinguish "not provided" from "provided as empty"
+ *
+ * Throws HttpError(400) if any entry is non-string or exceeds the length cap
+ * — silently dropping those would hide bugs on the client side.
+ */
+const MAX_VARIANT_LENGTH = 60;
+export function normalizeVariants(input: unknown): string[] | undefined {
+  if (!Array.isArray(input)) return undefined;
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of input) {
+    if (typeof raw !== "string") {
+      throw new HttpError(400, "variants must all be strings");
+    }
+    const trimmed = raw.trim();
+    if (trimmed.length === 0) continue; // silently skip whitespace-only entries
+    if (trimmed.length > MAX_VARIANT_LENGTH) {
+      throw new HttpError(
+        400,
+        `variant "${trimmed.slice(0, 20)}…" exceeds ${MAX_VARIANT_LENGTH} chars`,
+      );
+    }
+    const key = trimmed.toLowerCase();
+    if (seen.has(key)) continue; // case-insensitive dedup
+    seen.add(key);
+    out.push(trimmed);
+  }
+  return out;
+}
+
 function errorToResponse(err: unknown): Response {
   if (err instanceof UnauthorizedError) {
     return NextResponse.json({ error: err.message }, { status: 401 });

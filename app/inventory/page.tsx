@@ -1,4 +1,5 @@
 // /inventory — full gear catalogue with add / edit / delete / tag controls.
+import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getUserId } from "@/lib/auth";
 import { AddGearForm } from "@/app/_components/AddGearForm";
@@ -18,6 +19,7 @@ export default async function InventoryPage() {
         weightG: true,
         quantity: true,
         notes: true,
+        variants: true,
         activities: { select: { id: true, name: true } },
       },
     }),
@@ -30,6 +32,12 @@ export default async function InventoryPage() {
 
   return (
     <div className="stack-lg">
+      <div>
+        <Link href="/" className="text-sm">
+          ← Back to activities
+        </Link>
+      </div>
+
       <header className="row-between">
         <h1 className="section-title">Inventory</h1>
         <span className="muted text-sm">

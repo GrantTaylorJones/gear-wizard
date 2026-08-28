@@ -20,6 +20,7 @@ export type GearFormInitial = {
   weightG: number | null;
   quantity: number;
   notes: string | null;
+  variants: string[];
   activityIds: number[];
 };
 
@@ -49,6 +50,11 @@ export function GearForm({
   const [activityIds, setActivityIds] = useState<number[]>(
     initial?.activityIds ?? [...(defaultActivityIds ?? [])],
   );
+  // Variants: specific-product options within this generic gear category
+  // (e.g. category "Water purifier" → ["Sawyer Squeeze", "Katadyn BeFree"]).
+  // Purely display strings; the server normalizes/dedupes on save.
+  const [variants, setVariants] = useState<string[]>(initial?.variants ?? []);
+  const [variantDraft, setVariantDraft] = useState("");
   // Locally-augmented activity list — the picker can add to it before the
   // server round-trip completes.
   const [localActivities, setLocalActivities] =
@@ -57,6 +63,25 @@ export function GearForm({
   const [error, setError] = useState<string | null>(null);
 
   const isEdit = initial != null;
+
+  function addVariant() {
+    const trimmed = variantDraft.trim();
+    if (trimmed.length === 0) return;
+    // Client-side dedup mirrors the server rule (case-insensitive). Prevents
+    // the UI from showing a doomed duplicate that the server will silently
+    // strip on save.
+    const key = trimmed.toLowerCase();
+    if (variants.some((v) => v.toLowerCase() === key)) {
+      setVariantDraft("");
+      return;
+    }
+    setVariants((prev) => [...prev, trimmed]);
+    setVariantDraft("");
+  }
+
+  function removeVariant(index: number) {
+    setVariants((prev) => prev.filter((_, i) => i !== index));
+  }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -83,6 +108,7 @@ export function GearForm({
         weightG: parsedWeight,
         quantity: parsedQty,
         notes: notes.trim(),
+        variants,
         activityIds,
       };
       const res = await fetch(
@@ -163,6 +189,72 @@ export function GearForm({
           disabled={busy}
         />
       </label>
+      <div className="stack" style={{ gap: "var(--space-1)" }}>
+        <span className="text-sm muted">
+          Specific options (optional)
+        </span>
+        <span className="text-sm muted" style={{ marginTop: "calc(-1 * var(--space-1))" }}>
+          Real products under this generic item, e.g. &quot;Sawyer Squeeze&quot;
+          under &quot;Water purifier&quot;.
+        </span>
+        <div className="row">
+          <input
+            value={variantDraft}
+            onChange={(e) => setVariantDraft(e.target.value)}
+            onKeyDown={(e) => {
+              // Enter inside the sub-input adds a variant instead of
+              // submitting the whole form — matches the mental model of a
+              // chip list.
+              if (e.key === "Enter") {
+                e.preventDefault();
+                addVariant();
+              }
+            }}
+            placeholder="Add an option and press Enter"
+            disabled={busy}
+            maxLength={60}
+            aria-label="New variant name"
+          />
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={addVariant}
+            disabled={busy || variantDraft.trim().length === 0}
+          >
+            Add
+          </button>
+        </div>
+        {variants.length > 0 && (
+          <div className="row" style={{ flexWrap: "wrap" }}>
+            {variants.map((v, i) => (
+              <span
+                key={`${v}-${i}`}
+                className="chip"
+                style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+              >
+                {v}
+                <button
+                  type="button"
+                  onClick={() => removeVariant(i)}
+                  disabled={busy}
+                  aria-label={`Remove ${v}`}
+                  style={{
+                    background: "transparent",
+                    border: 0,
+                    padding: 0,
+                    cursor: "pointer",
+                    color: "inherit",
+                    fontSize: "1em",
+                    lineHeight: 1,
+                  }}
+                >
+                  ×
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
       <div className="stack" style={{ gap: "var(--space-1)" }}>
         <span className="text-sm muted">Activities</span>
         <ActivityMultiSelect

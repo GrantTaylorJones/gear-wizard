@@ -28,6 +28,7 @@ export function GearRow({
             weightG: gear.weightG,
             quantity: gear.quantity,
             notes: gear.notes,
+            variants: gear.variants,
             activityIds: gear.activities.map((a) => a.id),
           }}
           onDone={() => setEditing(false)}

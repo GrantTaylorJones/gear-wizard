@@ -1,13 +1,14 @@
 // PATCH  /api/gear/[id]   → partial update of a gear item.
-//     body: { name?, brand?, weightG?, quantity?, notes?, retiredAt?, activityIds? }
+//     body: { name?, brand?, weightG?, quantity?, notes?, retiredAt?, activityIds?, variants? }
 //     If `activityIds` is present, it *replaces* the full set of tags.
+//     If `variants` is present, it *replaces* the full variant list.
 // DELETE /api/gear/[id]   → hard delete a gear item.
 //
 // In Next 15 the `params` prop is a Promise, hence the `await` below.
 import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { withUser, parseId, HttpError } from "@/lib/http";
+import { withUser, parseId, HttpError, normalizeVariants } from "@/lib/http";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -19,6 +20,7 @@ type PatchBody = {
   notes?: unknown;
   retiredAt?: unknown;
   activityIds?: unknown;
+  variants?: unknown;
 };
 
 export async function PATCH(request: Request, ctx: RouteContext) {
@@ -59,6 +61,13 @@ export async function PATCH(request: Request, ctx: RouteContext) {
       // semantic the UI wants.
       data.activities = { set: ids.map((activityId) => ({ id: activityId })) };
     }
+    // Variants: same replace-all semantic. `normalizeVariants` returns
+    // undefined when the field isn't in the body at all, so we only touch
+    // the column when the client is explicitly setting it.
+    const normalizedVariants = normalizeVariants(body.variants);
+    if (normalizedVariants !== undefined) {
+      data.variants = { set: normalizedVariants };
+    }
 
     const updated = await prisma.gear.update({
       where: { id },
@@ -91,5 +100,6 @@ const gearSelect = {
   quantity: true,
   notes: true,
   retiredAt: true,
+  variants: true,
   activities: { select: { id: true, name: true } },
 } as const;

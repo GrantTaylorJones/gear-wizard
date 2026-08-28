@@ -15,15 +15,18 @@ type GearSpec = {
   weightG?: number;
   quantity?: number;
   notes?: string;
+  variants?: readonly string[];
   activities: ReadonlyArray<(typeof ACTIVITIES)[number]>;
 };
 
 // Overlap between activities is the whole point — most items span 2-3.
+// A couple of items have `variants` populated to show the category → specific-
+// option pattern (e.g. "Headlamp" as a category with two real products under it).
 const GEAR: GearSpec[] = [
-  { name: "Headlamp", brand: "Petzl Actik Core", weightG: 88, activities: ["Hiking", "Bikepacking", "Climbing", "Ski Touring"] },
+  { name: "Headlamp", brand: "Petzl Actik Core", weightG: 88, variants: ["Petzl Actik Core", "BioLite HeadLamp 425"], activities: ["Hiking", "Bikepacking", "Climbing", "Ski Touring"] },
   { name: "Puffy Jacket", brand: "Patagonia Micro Puff", weightG: 235, activities: ["Hiking", "Bikepacking", "Ski Touring"] },
   { name: "Rain Shell", brand: "Arc'teryx Beta LT", weightG: 350, activities: ["Hiking", "Bikepacking", "Climbing", "Ski Touring"] },
-  { name: "Water Filter", brand: "Sawyer Squeeze", weightG: 85, activities: ["Hiking", "Bikepacking"] },
+  { name: "Water Purifier", weightG: 85, variants: ["Sawyer Squeeze", "Katadyn BeFree", "Aquamira drops"], activities: ["Hiking", "Bikepacking"] },
   { name: "Climbing Harness", brand: "Black Diamond Momentum", weightG: 340, activities: ["Climbing"] },
   { name: "Belay Device", brand: "Black Diamond ATC-Guide", weightG: 88, activities: ["Climbing"] },
   { name: "Chalk Bag", weightG: 90, activities: ["Climbing"] },
@@ -62,6 +65,7 @@ async function main() {
         weightG: spec.weightG,
         quantity: spec.quantity ?? 1,
         notes: spec.notes,
+        variants: spec.variants ? [...spec.variants] : [],
         activities: {
           connect: spec.activities.map((n) => ({
             id: activityIdByName.get(n)!,

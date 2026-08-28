@@ -41,6 +41,7 @@ export default async function ActivityDetailPage({
             weightG: true,
             quantity: true,
             notes: true,
+            variants: true,
             activities: { select: { id: true, name: true } },
           },
         },
@@ -74,7 +75,7 @@ export default async function ActivityDetailPage({
   return (
     <div className="stack-lg">
       <div>
-        <Link href="/activities" className="text-sm">
+        <Link href="/" className="text-sm">
           ← All activities
         </Link>
       </div>

@@ -11,6 +11,7 @@ export type GearCardItem = {
   weightG: number | null;
   quantity: number;
   notes: string | null;
+  variants: string[];
   activities: { id: number; name: string }[];
 };
 
@@ -35,6 +36,17 @@ export function GearCard({ gear }: { gear: GearCardItem }) {
         </div>
       )}
       {gear.notes && <p className="text-sm muted" style={{ margin: 0 }}>{gear.notes}</p>}
+      {/* Variants: the specific-product options under this generic item.
+          Rendered as small chips so a category with 3-4 options stays scannable. */}
+      {gear.variants.length > 0 && (
+        <div className="row" style={{ flexWrap: "wrap" }}>
+          {gear.variants.map((v, i) => (
+            <span key={`${v}-${i}`} className="chip chip-variant">
+              {v}
+            </span>
+          ))}
+        </div>
+      )}
       {gear.activities.length > 0 && (
         <div className="row">
           {gear.activities.map((a) => (

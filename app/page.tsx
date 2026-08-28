@@ -1,11 +1,12 @@
-// /activities — list all activities with a gear count, plus an inline add
-// form. Click an activity → /activities/[id].
+// / — the home page IS the activities list. Land here, see your activities,
+// click one to see its gear, or use the top nav to browse the full inventory.
+// An inline `AddActivityForm` sits at the bottom for adding new activities.
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getUserId } from "@/lib/auth";
 import { AddActivityForm } from "@/app/_components/AddActivityForm";
 
-export default async function ActivitiesPage() {
+export default async function HomePage() {
   const userId = await getUserId();
   const activities = await prisma.activity.findMany({
     where: { userId },

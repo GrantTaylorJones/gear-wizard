@@ -25,6 +25,18 @@ model Gear {
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
 
+  // Variant names for this category. Empty array (the default) means "no
+  // variants configured yet" — the gear is treated as a single unbranded
+  // item. When populated, these are the specific-product options within the
+  // category (e.g. category "Water purifier" → ["Sawyer Squeeze", "Katadyn
+  // BeFree"]).
+  //
+  // Stored as a native Postgres text[] rather than a separate table because
+  // variants have no fields of their own — they exist purely for display and
+  // selection in packing-list flows. If variants ever grow queryable fields
+  // (weight, retired status), migrate to a proper GearVariant table.
+  variants String[] @default([])
+
   activities Activity[] @relation("GearActivities")
 
   // The common query is "all my gear" and "my gear for these activities",

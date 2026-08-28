@@ -1,10 +1,10 @@
 // GET  /api/gear                          → list all gear for the current user
 // GET  /api/gear?activities=1,2,3          → gear that belongs to ANY of those activities
-// POST /api/gear                           → create ({ name, brand?, weightG?, quantity?, notes?, activityIds? })
+// POST /api/gear                           → create ({ name, brand?, weightG?, quantity?, notes?, activityIds?, variants? })
 import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { withUser, HttpError } from "@/lib/http";
+import { withUser, HttpError, normalizeVariants } from "@/lib/http";
 
 const gearSelect = {
   id: true,
@@ -13,6 +13,7 @@ const gearSelect = {
   weightG: true,
   quantity: true,
   notes: true,
+  variants: true,
   activities: { select: { id: true, name: true } },
 } as const;
 
@@ -51,6 +52,7 @@ type CreateBody = {
   quantity?: unknown;
   notes?: unknown;
   activityIds?: unknown;
+  variants?: unknown;
 };
 
 export function POST(request: Request) {
@@ -62,6 +64,7 @@ export function POST(request: Request) {
     const activityIds = Array.isArray(body.activityIds)
       ? body.activityIds.filter((v): v is number => typeof v === "number")
       : [];
+    const variants = normalizeVariants(body.variants);
 
     const gear = await prisma.gear.create({
       data: {
@@ -71,6 +74,7 @@ export function POST(request: Request) {
         weightG: typeof body.weightG === "number" ? body.weightG : undefined,
         quantity: typeof body.quantity === "number" ? body.quantity : 1,
         notes: typeof body.notes === "string" ? body.notes : undefined,
+        variants: variants ?? [],
         activities: activityIds.length
           ? { connect: activityIds.map((id) => ({ id })) }
           : undefined,
