@@ -1,45 +1,53 @@
-// Landing page: two big navigation cards + a small summary of what's in the
-// user's catalogue. Server component — one Prisma call, streams HTML.
+// /activities — list all activities with a gear count, plus an inline add
+// form. Click an activity → /activities/[id].
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getUserId } from "@/lib/auth";
+import { AddActivityForm } from "@/app/_components/AddActivityForm";
 
-export default async function HomePage() {
+export default async function ActivitiesPage() {
   const userId = await getUserId();
-  const [gearCount, activityCount] = await Promise.all([
-    prisma.gear.count({ where: { userId, retiredAt: null } }),
-    prisma.activity.count({ where: { userId } }),
-  ]);
+  const activities = await prisma.activity.findMany({
+    where: { userId },
+    orderBy: { name: "asc" },
+    select: {
+      id: true,
+      name: true,
+      _count: { select: { gear: true } },
+    },
+  });
 
   return (
     <div className="stack-lg">
-      <header>
-        <h1 className="hero-title">Gear Wizard</h1>
-        <p className="hero-sub">
-          Catalogue your gear once, tag it by activity, and get a packing list
-          on demand.
-        </p>
+      <header className="row-between">
+        <h1 className="section-title">Activities</h1>
+        <span className="muted text-sm">
+          {activities.length} total
+        </span>
       </header>
 
-      <div className="grid-2">
-        <Link href="/activities" className="card card-hoverable stack">
-          <h2 className="card-title">Activities →</h2>
-          <p className="card-muted">
-            {activityCount === 0
-              ? "Add your first activity."
-              : `${activityCount} ${activityCount === 1 ? "activity" : "activities"} — tap one to see the gear you'll need.`}
-          </p>
-        </Link>
+      {activities.length === 0 ? (
+        <p className="muted">No activities yet — add your first one below.</p>
+      ) : (
+        <div className="stack">
+          {activities.map((a) => (
+            <Link
+              key={a.id}
+              href={`/activities/${a.id}`}
+              className="card card-hoverable row-between"
+            >
+              <span className="card-title" style={{ margin: 0 }}>
+                {a.name}
+              </span>
+              <span className="muted text-sm">
+                {a._count.gear} {a._count.gear === 1 ? "item" : "items"}
+              </span>
+            </Link>
+          ))}
+        </div>
+      )}
 
-        <Link href="/inventory" className="card card-hoverable stack">
-          <h2 className="card-title">Inventory →</h2>
-          <p className="card-muted">
-            {gearCount === 0
-              ? "Add your first piece of gear."
-              : `${gearCount} ${gearCount === 1 ? "item" : "items"} in your catalogue.`}
-          </p>
-        </Link>
-      </div>
+      <AddActivityForm />
     </div>
   );
 }

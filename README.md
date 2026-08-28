@@ -65,10 +65,15 @@ activity chips and the total pack weight.
 ```
 app/
   layout.tsx            Root layout (App Router requirement)
-  page.tsx              Server-rendered gear list (the home page)
+  page.tsx              Home page — the activities list (server-rendered)
+  inventory/page.tsx    Full gear catalogue with CRUD
+  activities/[id]/      Activity detail — gear tagged with that activity
   api/
-    activities/route.ts GET/POST /api/activities
-    gear/route.ts       GET/POST /api/gear (with ?activities=1,2,3 filter)
+    activities/route.ts       GET/POST /api/activities
+    activities/[id]/route.ts  GET/PATCH/DELETE a single activity
+    activities/[id]/gear/     POST — tag existing gear with an activity
+    gear/route.ts             GET/POST /api/gear (with ?activities=1,2,3 filter)
+    gear/[id]/route.ts        PATCH/DELETE a single gear item
 lib/
   prisma.ts             Prisma client singleton (hot-reload safe)
   auth.ts               DEV_USER_ID locally, x-ms-client-principal in prod

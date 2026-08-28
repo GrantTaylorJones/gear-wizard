@@ -18,10 +18,11 @@ export default function RootLayout({
       <body>
         <nav className="nav">
           <div className="nav-inner">
+            {/* Brand doubles as "home" — since / is now the activities list,
+                a separate "Activities" nav link would be redundant. */}
             <Link href="/" className="nav-brand">
               Gear Wizard
             </Link>
-            <NavLink href="/activities">Activities</NavLink>
             <NavLink href="/inventory">Inventory</NavLink>
           </div>
         </nav>
