@@ -128,7 +128,7 @@ export default async function ActivityDetailPage({
         <div className="stack">
           {activity.gear.map((g) => (
             <div key={g.id} className="card">
-              <GearCard gear={g} />
+              <GearCard gear={g} showActivities={false} />
             </div>
           ))}
         </div>

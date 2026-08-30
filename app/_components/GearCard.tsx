@@ -15,7 +15,19 @@ export type GearCardItem = {
   activities: { id: number; name: string }[];
 };
 
-export function GearCard({ gear }: { gear: GearCardItem }) {
+export function GearCard({
+  gear,
+  showActivities = true,
+}: {
+  gear: GearCardItem;
+  /**
+   * When false, suppresses the activity-tag chip row. Used on the activity
+   * detail page where every card is already scoped to one activity, so
+   * listing the other activities each item belongs to is noise.
+   * Defaults to true to preserve behavior for the inventory view.
+   */
+  showActivities?: boolean;
+}) {
   const perItem = formatWeight(gear.weightG);
   const showTotalLine = gear.quantity > 1 && gear.weightG != null;
   return (
@@ -47,7 +59,7 @@ export function GearCard({ gear }: { gear: GearCardItem }) {
           ))}
         </div>
       )}
-      {gear.activities.length > 0 && (
+      {showActivities && gear.activities.length > 0 && (
         <div className="row">
           {gear.activities.map((a) => (
             <span key={a.id} className="chip">
