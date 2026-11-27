@@ -32,7 +32,9 @@ export default async function ActivityDetailPage({
         id: true,
         name: true,
         gear: {
-          where: { retiredAt: null },
+          // userId here is defense in depth: even if a foreign gear row were
+          // ever linked to this activity, it must not render for this user.
+          where: { userId, retiredAt: null },
           orderBy: { name: "asc" },
           select: {
             id: true,
@@ -87,7 +89,7 @@ export default async function ActivityDetailPage({
           <ConfirmDeleteButton
             url={`/api/activities/${activity.id}`}
             label="Delete activity"
-            onSuccessHref="/activities"
+            onSuccessHref="/"
           />
         </div>
       </header>

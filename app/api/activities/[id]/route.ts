@@ -19,7 +19,8 @@ export async function GET(_request: Request, ctx: RouteContext) {
         id: true,
         name: true,
         gear: {
-          where: { retiredAt: null },
+          // userId: defense in depth against foreign gear linked to this activity.
+          where: { userId, retiredAt: null },
           orderBy: { name: "asc" },
           select: {
             id: true,
@@ -28,7 +29,8 @@ export async function GET(_request: Request, ctx: RouteContext) {
             weightG: true,
             quantity: true,
             notes: true,
-            activities: { select: { id: true, name: true } },
+            variants: true,
+            activities: { where: { userId }, select: { id: true, name: true } },
           },
         },
       },

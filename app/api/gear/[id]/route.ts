@@ -9,6 +9,7 @@ import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { withUser, parseId, HttpError, normalizeVariants } from "@/lib/http";
+import { ownedActivityIds } from "@/lib/ownership";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -53,10 +54,9 @@ export async function PATCH(request: Request, ctx: RouteContext) {
     else if (typeof body.retiredAt === "string") {
       data.retiredAt = new Date(body.retiredAt);
     }
-    if (Array.isArray(body.activityIds)) {
-      const ids = body.activityIds.filter(
-        (v): v is number => typeof v === "number",
-      );
+    // Only accept activities this user owns — never trust ids from the body.
+    const ids = await ownedActivityIds(userId, body.activityIds);
+    if (ids !== undefined) {
       // `set` replaces the entire relation, which is the "edit the tags"
       // semantic the UI wants.
       data.activities = { set: ids.map((activityId) => ({ id: activityId })) };

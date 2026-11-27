@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { withUser, HttpError, normalizeVariants } from "@/lib/http";
+import { ownedActivityIds } from "@/lib/ownership";
 
 const gearSelect = {
   id: true,
@@ -61,9 +62,8 @@ export function POST(request: Request) {
     if (typeof body.name !== "string" || body.name.trim().length === 0) {
       throw new HttpError(400, "name is required");
     }
-    const activityIds = Array.isArray(body.activityIds)
-      ? body.activityIds.filter((v): v is number => typeof v === "number")
-      : [];
+    // Only connect activities this user owns — never trust ids from the body.
+    const activityIds = (await ownedActivityIds(userId, body.activityIds)) ?? [];
     const variants = normalizeVariants(body.variants);
 
     const gear = await prisma.gear.create({
