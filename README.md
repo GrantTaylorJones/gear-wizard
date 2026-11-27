@@ -4,6 +4,9 @@ Catalogue your gear, tag it by activity, and generate packing lists.
 Own a headlamp that shows up in your hiking, bikepacking, climbing, *and* ski-touring
 kits? Tag it once, and it appears in each list automatically.
 
+Items can also be generic categories with specific products inside — e.g. a
+"Water Purifier" item with variants "Sawyer Squeeze" and "Katadyn BeFree".
+
 ## Stack
 
 | Layer | Choice |
@@ -43,8 +46,8 @@ npm run db:seed
 npm run dev
 ```
 
-Then open <http://localhost:3000> — you should see the seeded gear list with
-activity chips and the total pack weight.
+Then open <http://localhost:3000> — you should see the seeded activities list.
+Click an activity to see its gear, or go to `/inventory` for the full catalogue.
 
 ## Common tasks
 
